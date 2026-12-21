@@ -24,8 +24,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ocaml-compiler: ["4.13", "4.14", "5.1", "5.4"]
-    steps:
+        ocaml-compiler: ["4.13", "5.4"]
+    steps: &ocaml-build-steps
       - name: Check out the source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up OCaml
@@ -36,6 +36,17 @@ jobs:
         run: opam install . --deps-only --with-test --with-doc
       - name: Build, test, and build documentation
         run: opam exec -- dune build @install @runtest @doc
+
+  ocaml-extended:
+    name: OCaml ${{ matrix.ocaml-compiler }}
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
+    runs-on: avrea-ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        ocaml-compiler: ["4.14", "5.1"]
+    steps: *ocaml-build-steps
 
   lower-bounds:
     name: Lower dependency bounds (non-blocking)
