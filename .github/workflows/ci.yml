@@ -30,6 +30,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up OCaml
         uses: ocaml/setup-ocaml@93303b622b2522e4411e295f9e77411a24912ac7 # v3.9.0
+        # GCC 15 defaults to C23, incompatible with older OCaml runtime declarations.
+        env: &compiler-env
+          CC: ${{ matrix.ocaml-compiler == '5.4' && 'gcc' || 'gcc -std=gnu17' }}
         with:
           ocaml-compiler: ${{ matrix.ocaml-compiler }}
       - name: Install dependencies
@@ -58,6 +61,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up the minimum supported OCaml
         uses: ocaml/setup-ocaml@93303b622b2522e4411e295f9e77411a24912ac7 # v3.9.0
+        env:
+          CC: gcc -std=gnu17
         with:
           ocaml-compiler: "4.13"
       - name: Install current dependencies
@@ -167,6 +172,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up OCaml
         uses: ocaml/setup-ocaml@93303b622b2522e4411e295f9e77411a24912ac7 # v3.9.0
+        env: *compiler-env
         with:
           ocaml-compiler: ${{ matrix.ocaml-compiler }}
       - name: Install build dependencies
