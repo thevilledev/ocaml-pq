@@ -24,18 +24,32 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ocaml-compiler: ["4.13", "4.14", "5.1", "5.4"]
-    steps:
+        ocaml-compiler: ["4.13", "5.4"]
+    steps: &ocaml-build-steps
       - name: Check out the source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up OCaml
         uses: ocaml/setup-ocaml@93303b622b2522e4411e295f9e77411a24912ac7 # v3.9.0
+        # GCC 15 defaults to C23, incompatible with older OCaml runtime declarations.
+        env: &compiler-env
+          CC: ${{ matrix.ocaml-compiler == '5.4' && 'gcc' || 'gcc -std=gnu17' }}
         with:
           ocaml-compiler: ${{ matrix.ocaml-compiler }}
       - name: Install dependencies
         run: opam install . --deps-only --with-test --with-doc
       - name: Build, test, and build documentation
         run: opam exec -- dune build @install @runtest @doc
+
+  ocaml-extended:
+    name: OCaml ${{ matrix.ocaml-compiler }}
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
+    runs-on: avrea-ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        ocaml-compiler: ["4.14", "5.1"]
+    steps: *ocaml-build-steps
 
   lower-bounds:
     name: Lower dependency bounds (non-blocking)
@@ -47,6 +61,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up the minimum supported OCaml
         uses: ocaml/setup-ocaml@93303b622b2522e4411e295f9e77411a24912ac7 # v3.9.0
+        env:
+          CC: gcc -std=gnu17
         with:
           ocaml-compiler: "4.13"
       - name: Install current dependencies
@@ -156,6 +172,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up OCaml
         uses: ocaml/setup-ocaml@93303b622b2522e4411e295f9e77411a24912ac7 # v3.9.0
+        env: *compiler-env
         with:
           ocaml-compiler: ${{ matrix.ocaml-compiler }}
       - name: Install build dependencies
